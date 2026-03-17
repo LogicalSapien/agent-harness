@@ -1,0 +1,17 @@
+id: search-agent-wrong-order
+name: Search Agent - Wrong Tool Order
+description: Expects search before summarise, but mock will return them in wrong order
+tags: [search, negative]
+adapter: mock
+adapterConfig:
+  model: mock-model
+steps:
+  - id: search-step
+    description: Should call search then summarise
+    input:
+      - role: user
+        content: Search for TypeScript tutorials and summarise them
+    assertions:
+      - type: tool-call-sequence
+        config:
+          sequence: [search_web, summarise]

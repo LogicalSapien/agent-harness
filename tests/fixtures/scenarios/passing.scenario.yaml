@@ -1,0 +1,36 @@
+id: weather-agent-passing
+name: Weather Agent - Passing Scenario
+description: Verifies the agent calls the get_weather tool and responds with temperature info
+tags: [weather, smoke]
+adapter: mock
+adapterConfig:
+  model: mock-model
+  systemPrompt: You are a helpful weather assistant.
+  tools:
+    - name: get_weather
+      description: Get current weather for a city
+      inputSchema:
+        type: object
+        properties:
+          city: { type: string }
+        required: [city]
+steps:
+  - id: ask-weather
+    description: User asks about London weather
+    input:
+      - role: user
+        content: What is the weather in London?
+    assertions:
+      - type: tool-call-includes
+        config:
+          tool: get_weather
+      - type: regex
+        config:
+          pattern: "London"
+          flags: "i"
+budget:
+  maxCostUsd: 0.10
+  maxLatencyMs: 30000
+scoring:
+  runs: 1
+  passThreshold: 1.0

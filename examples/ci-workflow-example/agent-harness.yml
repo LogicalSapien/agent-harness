@@ -1,0 +1,51 @@
+# Drop this file into your project's .github/workflows/ directory
+# to run agent-harness scenarios on every pull request.
+#
+# Prerequisites:
+#   - Add your API keys as GitHub Actions secrets
+#   - Create scenario files matching **/*.scenario.yaml
+
+name: Agent Tests
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  agent-tests:
+    name: Run Agent Scenarios
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate scenario files
+        run: npx agent-harness validate
+
+      - name: Run agent scenarios
+        run: |
+          npx agent-harness run \
+            --reporter pretty \
+            --output agent-test-report.json \
+            --concurrency 2
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-test-report
+          path: agent-test-report.json
+          retention-days: 30

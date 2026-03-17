@@ -1,0 +1,68 @@
+# Example: Testing a Claude-powered weather agent
+#
+# This scenario verifies:
+#   1. The agent calls get_weather before responding
+#   2. The response contains a temperature value
+#   3. The run stays within cost and latency budgets
+#
+# Run with: agent-harness run examples/claude-weather-agent/scenario.yaml
+
+id: claude-weather-agent
+name: Claude Weather Agent
+description: Verifies the weather agent calls the correct tool and returns useful output
+tags: [weather, claude, example]
+
+adapter: anthropic
+adapterConfig:
+  model: claude-3-haiku-20240307
+  maxTokens: 512
+  systemPrompt: |
+    You are a helpful weather assistant. When the user asks about weather,
+    always call the get_weather tool before responding.
+  tools:
+    - name: get_weather
+      description: Get current weather conditions for a city
+      inputSchema:
+        type: object
+        properties:
+          city:
+            type: string
+            description: The city name
+          units:
+            type: string
+            enum: [celsius, fahrenheit]
+            default: celsius
+        required: [city]
+
+steps:
+  - id: ask-london-weather
+    description: User asks about London weather
+    input:
+      - role: user
+        content: What is the weather like in London today?
+    assertions:
+      - type: tool-call-includes
+        config:
+          tool: get_weather
+          minTimes: 1
+
+      - type: tool-call-arguments
+        config:
+          tool: get_weather
+          arguments:
+            city: London
+          matchMode: subset
+
+      - type: regex
+        config:
+          pattern: "(weather|temperature|degrees|°|sunny|cloudy|rain)"
+          flags: i
+
+budget:
+  maxCostUsd: 0.01
+  maxLatencyMs: 15000
+  maxOutputTokens: 512
+
+scoring:
+  runs: 1
+  passThreshold: 1.0

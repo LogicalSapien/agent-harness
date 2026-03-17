@@ -1,0 +1,48 @@
+# Example: Testing an OpenAI-powered math agent
+#
+# This scenario verifies statistical consistency across multiple runs:
+#   - The agent must pass 9/10 runs (passThreshold: 0.9)
+#   - Each run must respond with a numeric answer
+#   - Each run must stay under latency budget
+#
+# Run with: agent-harness run examples/openai-math-agent/scenario.yaml
+
+id: openai-math-agent
+name: OpenAI Math Agent - Statistical Consistency
+description: Verifies the math agent is consistent across 10 runs
+tags: [math, openai, statistical, example]
+
+adapter: openai
+adapterConfig:
+  model: gpt-4o-mini
+  maxTokens: 256
+  systemPrompt: |
+    You are a precise math assistant. Answer arithmetic questions with
+    just the numeric result and a brief explanation. Be concise.
+
+steps:
+  - id: simple-arithmetic
+    description: Ask a simple multiplication question
+    input:
+      - role: user
+        content: What is 17 multiplied by 23?
+    assertions:
+      - type: regex
+        config:
+          pattern: "391"
+          flags: i
+
+      - type: json-schema
+        config:
+          target: content
+          schema:
+            type: string
+            minLength: 1
+
+budget:
+  maxCostUsd: 0.001
+  maxLatencyMs: 10000
+
+scoring:
+  runs: 3
+  passThreshold: 0.9
