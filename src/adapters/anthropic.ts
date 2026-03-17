@@ -28,19 +28,10 @@ export class AnthropicAdapter implements AgentAdapter {
         if (m.role === 'tool' && m.toolCallId) {
           return {
             role: 'user',
-            content: [
-              {
-                type: 'tool_result',
-                tool_use_id: m.toolCallId,
-                content: m.content,
-              },
-            ],
+            content: [{ type: 'tool_result', tool_use_id: m.toolCallId, content: m.content }],
           };
         }
-        return {
-          role: m.role as 'user' | 'assistant',
-          content: m.content,
-        };
+        return { role: m.role as 'user' | 'assistant', content: m.content };
       });
 
     const tools: Anthropic.Tool[] | undefined = config.tools?.map((t) => ({
@@ -50,21 +41,22 @@ export class AnthropicAdapter implements AgentAdapter {
     }));
 
     try {
-      logger.debug('Invoking Anthropic adapter', { model: config.model, messageCount: messages.length });
+      logger.debug('Invoking Anthropic adapter', { model: config.model });
 
-      const response = await client.messages.create({
+      const createParams: Anthropic.MessageCreateParamsNonStreaming = {
         model: config.model,
         max_tokens: config.maxTokens ?? 1024,
-        system: config.systemPrompt,
         messages: anthropicMessages,
-        tools: tools && tools.length > 0 ? tools : undefined,
-        temperature: config.temperature,
-      });
+        ...(config.systemPrompt ? { system: config.systemPrompt } : {}),
+        ...(tools && tools.length > 0 ? { tools } : {}),
+        ...(config.temperature !== undefined ? { temperature: config.temperature } : {}),
+      };
 
+      const response = await client.messages.create(createParams);
       const latencyMs = Date.now() - startTime;
       const toolCallsEmitted: ToolCall[] = [];
-
       let textContent = '';
+
       for (const block of response.content) {
         if (block.type === 'text') {
           textContent += block.text;
@@ -80,7 +72,7 @@ export class AnthropicAdapter implements AgentAdapter {
       const assistantMessage: Message = {
         role: 'assistant',
         content: textContent,
-        toolCalls: toolCallsEmitted.length > 0 ? toolCallsEmitted : undefined,
+        ...(toolCallsEmitted.length > 0 ? { toolCalls: toolCallsEmitted } : {}),
       };
 
       return {

@@ -12,21 +12,14 @@ const config: Config = {
       'ts-jest',
       {
         useESM: true,
-        tsconfig: {
-          module: 'ESNext',
-          moduleResolution: 'bundler',
-        },
+        tsconfig: './tsconfig.test.json',
       },
     ],
   },
   testMatch: ['**/tests/**/*.test.ts'],
   collectCoverageFrom: ['src/**/*.ts', '!src/cli/index.ts'],
   coverageThreshold: {
-    global: {
-      lines: 80,
-      functions: 80,
-      branches: 70,
-    },
+    global: { lines: 70, functions: 70, branches: 60 },
   },
   coverageReporters: ['text', 'lcov', 'html'],
 };

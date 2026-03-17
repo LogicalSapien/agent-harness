@@ -1,0 +1,42 @@
+id: weather-agent-pass
+name: "Weather Agent — Tool Call + Response Check"
+description: Verifies the agent calls get_weather and returns temperature info
+tags: [weather, smoke]
+adapter: mock
+adapterConfig:
+  model: mock-model
+  systemPrompt: You are a helpful weather assistant.
+  tools:
+    - name: get_weather
+      description: Get current weather for a city
+      inputSchema:
+        type: object
+        properties:
+          city: { type: string }
+        required: [city]
+steps:
+  - id: ask-london-weather
+    description: User asks about London weather
+    input:
+      - role: user
+        content: What is the weather in London today?
+    assertions:
+      - type: tool-call-includes
+        config:
+          tool: get_weather
+      - type: tool-call-arguments
+        config:
+          tool: get_weather
+          arguments:
+            city: London
+          matchMode: subset
+      - type: regex
+        config:
+          pattern: "(temperature|degrees|weather|cloudy|sunny|°)"
+          flags: i
+budget:
+  maxCostUsd: 0.05
+  maxLatencyMs: 5000
+scoring:
+  runs: 1
+  passThreshold: 1.0

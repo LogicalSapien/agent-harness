@@ -15,17 +15,13 @@ export class OpenAIAdapter implements AgentAdapter {
 
     const client = new OpenAI({
       apiKey,
-      baseURL: config.baseURL,
+      ...(config.baseURL ? { baseURL: config.baseURL } : {}),
       timeout: config.timeoutMs ?? 120_000,
     });
 
     const openaiMessages: OpenAI.ChatCompletionMessageParam[] = messages.map((m) => {
       if (m.role === 'tool' && m.toolCallId) {
-        return {
-          role: 'tool' as const,
-          tool_call_id: m.toolCallId,
-          content: m.content,
-        };
+        return { role: 'tool' as const, tool_call_id: m.toolCallId, content: m.content };
       }
       if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
         return {
@@ -34,17 +30,11 @@ export class OpenAIAdapter implements AgentAdapter {
           tool_calls: m.toolCalls.map((tc) => ({
             id: tc.id,
             type: 'function' as const,
-            function: {
-              name: tc.name,
-              arguments: JSON.stringify(tc.arguments),
-            },
+            function: { name: tc.name, arguments: JSON.stringify(tc.arguments) },
           })),
         };
       }
-      return {
-        role: m.role as 'user' | 'assistant',
-        content: m.content,
-      };
+      return { role: m.role as 'user' | 'assistant', content: m.content };
     });
 
     if (config.systemPrompt) {
@@ -53,31 +43,27 @@ export class OpenAIAdapter implements AgentAdapter {
 
     const tools: OpenAI.ChatCompletionTool[] | undefined = config.tools?.map((t) => ({
       type: 'function' as const,
-      function: {
-        name: t.name,
-        description: t.description,
-        parameters: t.inputSchema,
-      },
+      function: { name: t.name, description: t.description, parameters: t.inputSchema },
     }));
 
     const startTime = Date.now();
 
     try {
-      logger.debug('Invoking OpenAI adapter', { model: config.model, messageCount: messages.length });
+      logger.debug('Invoking OpenAI adapter', { model: config.model });
 
-      const response = await client.chat.completions.create({
+      const createParams: OpenAI.ChatCompletionCreateParamsNonStreaming = {
         model: config.model,
         messages: openaiMessages,
         max_tokens: config.maxTokens ?? 1024,
-        temperature: config.temperature,
-        tools: tools && tools.length > 0 ? tools : undefined,
-      });
+        ...(config.temperature !== undefined ? { temperature: config.temperature } : {}),
+        ...(tools && tools.length > 0 ? { tools } : {}),
+      };
 
+      const response = await client.chat.completions.create(createParams);
       const latencyMs = Date.now() - startTime;
       const choice = response.choices[0];
-      if (!choice) {
-        throw new HarnessError('OpenAI returned no choices', 'ADAPTER_INVOKE_ERROR');
-      }
+
+      if (!choice) throw new HarnessError('OpenAI returned no choices', 'ADAPTER_INVOKE_ERROR');
 
       const toolCallsEmitted: ToolCall[] = (choice.message.tool_calls ?? []).map((tc) => ({
         id: tc.id,
@@ -88,7 +74,7 @@ export class OpenAIAdapter implements AgentAdapter {
       const assistantMessage: Message = {
         role: 'assistant',
         content: choice.message.content ?? '',
-        toolCalls: toolCallsEmitted.length > 0 ? toolCallsEmitted : undefined,
+        ...(toolCallsEmitted.length > 0 ? { toolCalls: toolCallsEmitted } : {}),
       };
 
       return {

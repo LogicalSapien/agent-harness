@@ -1,17 +1,27 @@
 /**
  * JSON Schema assertion — validate response content against a JSON Schema.
- * config: { schema: object, target?: "content" | "toolCallArguments" }
  */
-import Ajv from 'ajv';
-import addFormats from 'ajv-formats';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+const AjvConstructor = require('ajv');
+// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+const addFormats = require('ajv-formats');
+
 import type { Asserter } from './base.js';
 import { passResult, failResult, errorResult } from './base.js';
 import type { AssertionSpec } from '../types/scenario.js';
 import type { AgentResponse } from '../types/adapter.js';
 import type { AssertionResult } from '../types/report.js';
 
-const ajv = new Ajv({ allErrors: true, strict: false });
-addFormats(ajv);
+type ValidateFn = ((data: unknown) => boolean) & { errors?: Array<{ instancePath: string; message?: string }> };
+type AjvInstance = { compile: (schema: object) => ValidateFn };
+type AjvStatic = new (opts: object) => AjvInstance;
+
+// eslint-disable-next-line @typescript-eslint/no-unsafe-call
+const ajv = new (AjvConstructor as AjvStatic)({ allErrors: true, strict: false });
+// eslint-disable-next-line @typescript-eslint/no-unsafe-call
+(addFormats as (a: AjvInstance) => void)(ajv);
 
 export const jsonSchemaAsserter: Asserter = {
   type: 'json-schema',
@@ -53,7 +63,7 @@ export const jsonSchemaAsserter: Asserter = {
       return passResult(this.type, Date.now() - start, 'Response matches JSON schema');
     }
 
-    const errors = validate.errors?.map((e) => `${e.instancePath} ${e.message}`).join('; ');
+    const errors = validate.errors?.map((e) => `${e.instancePath} ${e.message ?? 'invalid'}`).join('; ');
     return failResult(this.type, Date.now() - start, `JSON schema validation failed: ${errors}`, data, schema);
   },
 };

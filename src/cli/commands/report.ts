@@ -20,7 +20,7 @@ export function registerReportCommand(program: Command): void {
       try {
         raw = readFileSync(file, 'utf-8');
       } catch (err) {
-        throw new HarnessError(`Could not read report file: ${file}`, 'CONFIG_ERROR', err);
+        throw new HarnessError(`Could not read report file: ${file}`, 'CONFIG_LOAD_ERROR', err);
       }
 
       const report = JSON.parse(raw) as RunReport;

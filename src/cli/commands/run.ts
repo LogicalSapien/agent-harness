@@ -39,7 +39,7 @@ export async function runCommand(pattern: string | undefined, options: RunOption
       files.push(resolve(process.cwd(), file));
     }
   } catch (err) {
-    throw new HarnessError(`Failed to glob pattern "${searchPattern}": ${String(err)}`, 'CONFIG_ERROR');
+    throw new HarnessError(`Failed to glob pattern "${searchPattern}": ${String(err)}`, 'CONFIG_LOAD_ERROR');
   }
 
   if (files.length === 0) {
@@ -55,7 +55,7 @@ export async function runCommand(pattern: string | undefined, options: RunOption
   if (options.id) {
     scenarios = scenarios.filter((s) => s.id === options.id);
     if (scenarios.length === 0) {
-      throw new HarnessError(`No scenario found with id "${options.id}"`, 'CONFIG_ERROR');
+      throw new HarnessError(`No scenario found with id "${options.id}"`, 'CONFIG_LOAD_ERROR');
     }
   }
 
@@ -64,14 +64,14 @@ export async function runCommand(pattern: string | undefined, options: RunOption
       options.tag!.some((t) => s.tags?.includes(t)),
     );
     if (scenarios.length === 0) {
-      throw new HarnessError(`No scenarios found with tag(s): ${options.tag.join(', ')}`, 'CONFIG_ERROR');
+      throw new HarnessError(`No scenarios found with tag(s): ${options.tag.join(', ')}`, 'CONFIG_LOAD_ERROR');
     }
   }
 
   if (options.runs) {
     scenarios = scenarios.map((s) => ({
       ...s,
-      scoring: { ...s.scoring, runs: options.runs },
+      scoring: { ...(s.scoring ?? {}), runs: options.runs as number },
     }));
   }
 

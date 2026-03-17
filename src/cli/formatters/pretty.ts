@@ -37,7 +37,7 @@ function printRunResult(run: RunResult, showDetails: boolean): void {
 
   if (showDetails) {
     for (const step of run.steps) {
-      process.stdout.write(`      ${statusIcon(step.status)} Step: ${step.id}\n`);
+      process.stdout.write(`      ${statusIcon(step.status)} Step: ${step.stepId}\n`);
       if (step.error) {
         process.stdout.write(chalk.red(`        Error: ${step.error}\n`));
       }

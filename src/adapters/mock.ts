@@ -1,6 +1,5 @@
 /**
  * Deterministic mock adapter — for offline CI and harness self-tests.
- * Responses are scripted via a queue; if the queue is empty, returns a default response.
  */
 import type { AgentAdapter, AdapterConfig, AgentResponse, Message, ToolCall } from '../types/adapter.js';
 
@@ -33,15 +32,16 @@ export class MockAdapter implements AgentAdapter {
       latencyMs: 50,
     };
 
+    const toolCalls = response.toolCalls ?? [];
     const assistantMessage: Message = {
       role: 'assistant',
       content: response.content,
-      toolCalls: response.toolCalls,
+      ...(toolCalls.length > 0 ? { toolCalls } : {}),
     };
 
     return {
       messages: [...messages, assistantMessage],
-      toolCallsEmitted: response.toolCalls ?? [],
+      toolCallsEmitted: toolCalls,
       inputTokens: response.inputTokens ?? 100,
       outputTokens: response.outputTokens ?? 50,
       latencyMs: response.latencyMs ?? 50,
@@ -49,11 +49,9 @@ export class MockAdapter implements AgentAdapter {
   }
 
   estimateCost(response: AgentResponse, _model: string): number {
-    // Mock adapter returns a trivial cost
     return (response.inputTokens + response.outputTokens) * 0.000001;
   }
 
-  /** Reset the call counter (useful between test cases) */
   reset(): void {
     this.callCount = 0;
   }

@@ -31,7 +31,7 @@ const ERROR_EXIT_CODES: Record<HarnessErrorCode, number> = {
 export class HarnessError extends Error {
   readonly code: HarnessErrorCode;
   readonly exitCode: number;
-  readonly cause?: unknown;
+  override readonly cause?: unknown;
 
   constructor(message: string, code: HarnessErrorCode, cause?: unknown) {
     super(message);
@@ -39,8 +39,6 @@ export class HarnessError extends Error {
     this.code = code;
     this.exitCode = ERROR_EXIT_CODES[code];
     this.cause = cause;
-
-    // Maintain proper prototype chain
     Object.setPrototypeOf(this, HarnessError.prototype);
   }
 

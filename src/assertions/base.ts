@@ -11,7 +11,9 @@ export interface Asserter {
 }
 
 export function passResult(type: string, durationMs: number, message?: string): AssertionResult {
-  return { type, status: 'pass', message, durationMs };
+  const r: AssertionResult = { type, status: 'pass', durationMs };
+  if (message !== undefined) r.message = message;
+  return r;
 }
 
 export function failResult(
@@ -21,7 +23,10 @@ export function failResult(
   actual?: unknown,
   expected?: unknown,
 ): AssertionResult {
-  return { type, status: 'fail', message, actual, expected, durationMs };
+  const r: AssertionResult = { type, status: 'fail', message, durationMs };
+  if (actual !== undefined) r.actual = actual;
+  if (expected !== undefined) r.expected = expected;
+  return r;
 }
 
 export function errorResult(type: string, durationMs: number, message: string): AssertionResult {
